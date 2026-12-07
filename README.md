@@ -1,6 +1,18 @@
 # Zekr
 
-This project contains recovered source from the Zekr CVS repository.
+**Zekr** (ذکر) is an open-source desktop application for reading, listening to, searching, and studying the Quran. Created by Mohsen Saboorian and first released in 2005, it was designed to make the Quran and its translations accessible through a multilingual, extensible interface. [SourceForge](https://sourceforge.net/projects/zekr/) | [Persian Wikipedia](https://fa.wikipedia.org/wiki/%D8%B0%DA%A9%D8%B1_%28%D9%86%D8%B1%D9%85%E2%80%8C%D8%A7%D9%81%D8%B2%D8%A7%D8%B1%29) | [Indonesian Wikipedia](https://id.wikipedia.org/wiki/Zekr)
+
+Zekr combines the Quran text with tools for navigation, research, and recitation:
+
+- **Read and compare** the Quran and translations in several layouts, with multiple translations and configurable themes.
+- **Search** Quran text and translations, including advanced queries, root search, and searches within selected passages.
+- **Listen** to recitations from different reciters, using online or offline audio resources.
+- **Navigate and bookmark** by verse, sura, juz, and hizb quarter, and organize bookmarks into groups.
+- **Extend** the application with translations, recitations, and themes. Availability depends on the installed resources.
+
+The original application was written in Java and JavaScript with the SWT desktop toolkit and distributed for Windows, Linux, and macOS. This repository revives the source recovered from Zekr's SourceForge CVS repository. The Maven build currently targets Java 21 and includes the Windows x86-64 SWT dependency; other platforms need their matching SWT dependency. Some historical resources and features still need verification during modernization.
+
+Zekr is distributed under the **GNU General Public License version 2**. See the [license text](zekr-core/doc/license/gpl-2.0.txt) and the original [SourceForge project](https://sourceforge.net/projects/zekr/).
 
 ## Maven build
 

@@ -421,3 +421,36 @@ table.customTrans, table.customTrans td { border-color: #364b55; }
 span.juzSign, .quran span.hizbSign, .trans span.hizbSign { color: #84bca4; }
 .commentHandle { color: #ecf1e9; background: #2a423f; }
 .commentText { color: #b8c9c1; }
+
+/* UX fixes (shared across Sakinah/Noor/Waraq/Layl; colors from this theme's palette) */
+/* One font for header labels, fields and buttons: the legacy "div.headerBar input, div.headerBar button" rule outranked ".headerBar input". */
+div.headerBar input, div.headerBar button { font: 600 10pt "Segoe UI", Tahoma, sans-serif; }
+/* Search page: "Go" is an <input type=button>; style it as the primary action, not as a text field. */
+div.headerBar input[type=button] {
+    padding: 8px 16px; border: 1px solid #84bca4; border-radius: 7px;
+    background: #84bca4; color: #14231d; cursor: pointer;
+}
+div.headerBar input[type=button]:hover { background: #a0d2bc; border-color: #a0d2bc; }
+/* Search page: previous/next arrows are secondary actions, not accent-filled pills. */
+body#search div.headerBar button { padding: 5px 12px; background: #1d2b34; border: 1px solid #364b55; }
+body#search div.headerBar button:hover { background: #2a423f; }
+body#search div.headerBar button img { vertical-align: middle; }
+/* Header icons (zoom) stay visible on this theme's header background. */
+.headerBar img.handCursor { filter: invert(1) brightness(0.9); }
+/* Search summary: one card instead of four separately boxed cells. */
+div.searchBody > table { border-collapse: separate; border-spacing: 0; }
+td.searchBarTop, td.queryDetail {
+    height: auto; border: 0; border-bottom: 1px solid #364b55; padding: 10px 16px;
+    background: #1d2b34; color: #b8c9c1;
+}
+tr:first-child > td.searchBarTop { border-top: 1px solid #364b55; font-weight: 600; }
+td.searchBarTop:first-child, td.queryDetail:first-child { border-inline-start: 1px solid #364b55; }
+td.searchBarTop:last-child, td.queryDetail:last-child { border-inline-end: 1px solid #364b55; }
+tr:first-child > td.searchBarTop:first-child { border-start-start-radius: 12px; }
+tr:first-child > td.searchBarTop:last-child { border-start-end-radius: 12px; }
+td.queryDetail:first-child { border-end-start-radius: 12px; }
+td.queryDetail:last-child { border-end-end-radius: 12px; }
+td#searchResultSection { padding-top: 14px; }
+/* Mixed view: separator and sura:aya label used the old Sky blue (#bcd). */
+td .ayaSep, p.ayaSep { border-top-color: #364b55; }
+.suraAyaNum { color: #b8c9c1; }

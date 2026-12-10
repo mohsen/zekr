@@ -1,3 +1,38 @@
+/*
+ * Embedded Quran (Naskh) fonts, shipped in res/font.
+ * KFGQPC Uthman Taha Naskh (v0.10) is always loaded from the bundle, so an older installed copy can't shadow it;
+ * the OFL fallbacks prefer an installed copy via local().
+ */
+@font-face {
+	font-family: "KFGQPC Uthman Taha Naskh";
+	src: url("${APP_PATH}res/font/kfgqpc/UthmanTN1-Ver10.otf") format("opentype");
+	font-weight: normal;
+}
+@font-face {
+	font-family: "KFGQPC Uthman Taha Naskh";
+	src: url("${APP_PATH}res/font/kfgqpc/UthmanTN1B-Ver10.otf") format("opentype");
+	font-weight: bold;
+}
+@font-face {
+	font-family: "Amiri Quran";
+	src: local("Amiri Quran"), url("${APP_PATH}res/font/amiri/AmiriQuran.ttf") format("truetype");
+	font-weight: 100 900;
+}
+@font-face {
+	font-family: "Scheherazade New";
+	src: local("Scheherazade New"),
+		url("${APP_PATH}res/font/scheherazade/ScheherazadeNew-Regular.woff2") format("woff2"),
+		url("${APP_PATH}res/font/scheherazade/ScheherazadeNew-Regular.woff") format("woff");
+	font-weight: normal;
+}
+@font-face {
+	font-family: "Scheherazade New";
+	src: local("Scheherazade New Bold"),
+		url("${APP_PATH}res/font/scheherazade/ScheherazadeNew-Bold.woff2") format("woff2"),
+		url("${APP_PATH}res/font/scheherazade/ScheherazadeNew-Bold.woff") format("woff");
+	font-weight: bold;
+}
+
 a:active, a:focus {
    outline:  none;
    ie-dummy: expression(this.hideFocus=true);
@@ -99,8 +134,13 @@ span.juzSign {
 	color: rgb(0, 40, 200);
 }
 
+/* Waqf signs use the Quran font stack. KFGQPC Uthman Taha Naskh has no waqf glyphs (U+06D6-06DC),
+   so they fall through to the next embedded font that does (Amiri Quran). Amiri draws them above the
+   tallest letters; the offset (relative, so line height is unaffected) brings them closer to the word. */
 .waqfSign {
-	font-family: Sans-serif, Times New Roman; 
+	font-family: ${quran_fontName}, Sans-serif, Times New Roman;
+	position: relative;
+	top: 0.3em;
 	color: #e97d41;
 }
 

@@ -1,13 +1,26 @@
 #!/bin/sh
+# Zekr launcher (macOS). Uses the Maven build output:
+#   target/zekr.jar   application
+#   target/lib/*      runtime dependencies, including SWT for this platform (copied by the build)
+# Build first with:  mvn package -DskipTests
+# SWT requires -XstartOnFirstThread on macOS.
 
-DIR_NAME=`dirname $0`
-PATH=DIR_NAME:$PATH
+DIR_NAME=$(cd "$(dirname "$0")" && pwd)
+cd "$DIR_NAME" || exit 1
+
+if [ -n "$JAVA_HOME" ]; then
+	JAVA_CMD="$JAVA_HOME/bin/java"
+else
+	JAVA_CMD=java
+fi
+
+if [ ! -f target/zekr.jar ]; then
+	echo "target/zekr.jar not found. Build Zekr first with: mvn package -DskipTests"
+	exit 1
+fi
+
 MAIN_CLASS=net.sf.zekr.ZekrMain
-JRE_OPT=-Djava.library.path=lib
-CLASS_PATH=lib/log4j-1.2.8.jar:lib/swt.jar:lib/commons-collections-3.2.1.jar:lib/commons-codec-1.3.jar:lib/commons-io-1.4.jar:lib/commons-lang-2.4.jar:lib/commons-logging-1.0.4.jar:lib/commons-configuration-1.6.jar:lib/velocity-1.6.2.jar:lib/lucene-core-3.0.0.jar:lib/lucene-highlighter-3.0.0.jar:lib/lucene-snowball-3.0.0.jar:lib/lucene-memory-3.0.0.jar:lib/lucene-misc-3.0.0.jar:lib/mp3spi-1.9.4.jar:lib/vorbisspi-1.0.3.jar:lib/jlayer-1.0.1.jar:lib/basicplayer-3.0.jar:lib/tritonus-share-0.3.6.jar:lib/tritonus-jorbis-0.3.6.jar:lib/jorbis-0.0.17.jar:lib/jspeex-0.9.7.jar:dist/zekr.jar
-VM_ARGS="-Xms10m -Xmx80m"
-APP_ARGS=`$*`
+CLASS_PATH="target/zekr.jar:target/lib/*"
+VM_ARGS="-Xms64m -Xmx512m -XstartOnFirstThread -Djava.library.path=lib"
 
-cd "$DIR_NAME"
-java $VM_ARGS -XstartOnFirstThread -cp "$CLASS_PATH" $JRE_OPT $MAIN_CLASS $APP_ARGS
-echo Press Command-Q to exit
+exec "$JAVA_CMD" $VM_ARGS -cp "$CLASS_PATH" $MAIN_CLASS "$@"

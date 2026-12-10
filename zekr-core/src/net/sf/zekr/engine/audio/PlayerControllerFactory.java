@@ -13,8 +13,9 @@ import org.apache.commons.configuration.PropertiesConfiguration;
 /**
  * Creates the {@link PlayerController} selected by the <code>audio.engine</code> property:
  * <ul>
- * <li><code>javafx</code> (default): {@link JavaFxPlayerController}. Falls back to <code>basic</code> if JavaFX
- * is not available or cannot start.</li>
+ * <li><code>javafx</code> (default): {@link JavaFxPlayerController}, on Windows only. Falls back to
+ * <code>basic</code> if JavaFX is not available or cannot start, and on macOS and Linux, where a standalone JavaFX
+ * toolkit conflicts with SWT.</li>
  * <li><code>basic</code>: {@link DefaultPlayerController} (JavaZoom BasicPlayer with Java Sound SPI decoders).</li>
  * </ul>
  */
@@ -32,6 +33,9 @@ public class PlayerControllerFactory {
          if (GlobalConfig.isMac) {
             // SWT and JavaFX both need the main thread on macOS; a standalone JavaFX toolkit cannot start there.
             logger.info("JavaFX audio engine is not supported alongside SWT on macOS. Using basic engine.");
+         } else if (GlobalConfig.isLinux) {
+            // SWT and JavaFX would both run a GTK main loop (on different threads) in one process: not supported.
+            logger.info("JavaFX audio engine is not supported alongside SWT/GTK on Linux. Using basic engine.");
          } else {
             try {
                JavaFxPlayerController.startFx();

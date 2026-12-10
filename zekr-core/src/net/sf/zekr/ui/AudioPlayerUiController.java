@@ -373,18 +373,12 @@ public class AudioPlayerUiController {
       try {
          if (audioInfo != null && audioInfo.containsKey("audio.type")) {
             String type = (String) audioInfo.get("audio.type");
-            // Seek support for MP3.
+            // seekable formats: MP3 and WAV for BasicPlayer, any opened item for engines supporting it
             Integer bytesLength = (Integer) audioInfo.get("audio.length.bytes");
-            if (type.equalsIgnoreCase("mp3") && bytesLength != null) {
+            if (bytesLength != null && (type.equalsIgnoreCase("mp3") || type.equalsIgnoreCase("wave")
+                  || playerController.isSeekSupported())) {
                long skipBytes = Math.round(bytesLength.intValue() * seekPercent);
-               logger.debug(String.format("Seek bytes (MP3): %s, percent: %s.", skipBytes, seekPercent));
-               playerController.seek(skipBytes);
-               playerController.setVolume(playerController.getVolume());
-            }
-            // Seek support for WAV.
-            else if (type.equalsIgnoreCase("wave") && bytesLength != null) {
-               long skipBytes = Math.round(bytesLength.intValue() * seekPercent);
-               logger.debug(String.format("Seek bytes (WAVE): %s, percent: %s.", skipBytes, seekPercent));
+               logger.debug(String.format("Seek bytes (%s): %s, percent: %s.", type, skipBytes, seekPercent));
                playerController.seek(skipBytes);
                playerController.setVolume(playerController.getVolume());
             } else {

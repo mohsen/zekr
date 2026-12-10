@@ -17,7 +17,6 @@ import net.sf.zekr.common.config.IUserView;
 import net.sf.zekr.common.resource.IQuranLocation;
 import net.sf.zekr.engine.audio.AudioData;
 import net.sf.zekr.engine.audio.PlayStatus;
-import net.sf.zekr.engine.audio.PlayableObject;
 import net.sf.zekr.engine.audio.PlayerController;
 import net.sf.zekr.ui.BaseForm;
 import net.sf.zekr.ui.QuranForm;
@@ -656,6 +655,50 @@ public class AudioPlayerForm extends BaseForm {
             playScopePopupMenu.setVisible(true);
          }
       });
+
+      createSpeedRow(bottomComposite, gl.numColumns);
+   }
+
+   /** Playback speed values offered in the speed combo. */
+   private static final double[] SPEEDS = { 0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0 };
+
+   /**
+    * Playback speed selector (experimental). Only enabled when the audio engine supports changing the rate
+    * (JavaFX engine). Label is not localized yet.
+    */
+   private void createSpeedRow(Composite parent, int numColumns) {
+      Label speedLabel = new Label(parent, SWT.NONE);
+      speedLabel.setText("Speed:");
+
+      final Combo speedCombo = new Combo(parent, SWT.READ_ONLY);
+      String[] items = new String[SPEEDS.length];
+      int selected = 0;
+      double rate = playerController.getRate();
+      for (int i = 0; i < SPEEDS.length; i++) {
+         items[i] = SPEEDS[i] + "x";
+         if (Math.abs(SPEEDS[i] - rate) < Math.abs(SPEEDS[selected] - rate)) {
+            selected = i;
+         }
+      }
+      speedCombo.setItems(items);
+      speedCombo.select(selected);
+      speedCombo.setVisibleItemCount(SPEEDS.length);
+      boolean supported = playerController.isRateSupported();
+      speedCombo.setEnabled(supported);
+      speedCombo.setToolTipText(supported ? "Playback speed (experimental)"
+            : "Playback speed needs the JavaFX audio engine (audio.engine = javafx)");
+      speedCombo.addSelectionListener(new SelectionAdapter() {
+         @Override
+         public void widgetSelected(SelectionEvent e) {
+            int i = speedCombo.getSelectionIndex();
+            if (i >= 0) {
+               playerController.setRate(SPEEDS[i]);
+            }
+         }
+      });
+      GridData gd = new GridData();
+      gd.horizontalSpan = Math.max(1, numColumns - 1);
+      speedCombo.setLayoutData(gd);
    }
 
    protected void setContinuityImage(boolean continious, String text) {
@@ -834,10 +877,9 @@ public class AudioPlayerForm extends BaseForm {
    }
 
    public void checkIfSeekIsSupported(int reciterIndex) {
-      // underlying player engine only supports seeking and progress for files, not online content
-      PlayableObject cpo = playerController.getCurrentPlayableObject();
-      if (cpo != null) {
-         seekProgressBar.setEnabled(cpo.getFile() != null);
+      // the audio engine decides: BasicPlayer can seek only local files, JavaFX can seek any opened item
+      if (playerController.getCurrentPlayableObject() != null) {
+         seekProgressBar.setEnabled(playerController.isSeekSupported());
       }
    }
 

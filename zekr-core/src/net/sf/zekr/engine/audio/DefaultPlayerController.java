@@ -8,16 +8,11 @@
  */
 package net.sf.zekr.engine.audio;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import javazoom.jlgui.basicplayer.BasicPlayer;
 import javazoom.jlgui.basicplayer.BasicPlayerException;
-import javazoom.jlgui.basicplayer.BasicPlayerListener;
-import net.sf.zekr.common.config.ApplicationConfig;
 import net.sf.zekr.engine.log.Logger;
 
 import org.apache.commons.configuration.PropertiesConfiguration;
@@ -32,24 +27,10 @@ import org.apache.commons.configuration.PropertiesConfiguration;
  * 
  * @author Mohsen Saboorian
  */
-public class DefaultPlayerController implements PlayerController {
+public class DefaultPlayerController extends AbstractPlayerController {
    private static Logger logger = Logger.getLogger(DefaultPlayerController.class);
 
    private ZekrBasicPlayer player;
-   private int volume;
-   private boolean multiAya;
-   private int interval; // wait between two ayas (in milliseconds)
-   private int repeatTime;
-   private PropertiesConfiguration props;
-   private PlayingItem playingItem;
-   private String playScope;
-
-   private PlayableObject currentPlayableObject;
-   private int currentAudioIndex;
-
-   @SuppressWarnings("rawtypes")
-   private Map currentAudioInfo;
-   private List<BasicPlayerListener> playerListenerList = new ArrayList<BasicPlayerListener>();
 
    /**
     * A fixed size cache for {@link ZekrBasicPlayer} objects whose <code>open</code> method is already called.
@@ -57,13 +38,7 @@ public class DefaultPlayerController implements PlayerController {
    private Map<PlayableObject, ZekrBasicPlayer> playerCache;
 
    public DefaultPlayerController(PropertiesConfiguration props) {
-      this.props = props;
-      volume = props.getInt("audio.volume", 50);
-      repeatTime = props.getInt("audio.repeatTime", 1);
-      interval = props.getInt("audio.interval", 0);
-      multiAya = props.getBoolean("audio.continuousAya", true);
-      playScope = props.getString("audio.playScope", "continuous");
-
+      super(props);
       final int prefetcher = props.getInt("audio.cache.prefetcher", 1);
       playerCache = new LinkedHashMap<PlayableObject, ZekrBasicPlayer>() {
          private static final long serialVersionUID = -9223127035368415046L;
@@ -141,22 +116,11 @@ public class DefaultPlayerController implements PlayerController {
       }
    }
 
-   public void open(PlayableObject playableObject) throws PlayerException {
-      open(playableObject, false);
-   }
-
    public void pause() throws PlayerException {
       try {
          player.pause();
       } catch (BasicPlayerException e) {
          throw new PlayerException(e);
-      }
-   }
-
-   private void updateVolumeSilently() {
-      try {
-         setGain(volume / 100.0);
-      } catch (PlayerException e) {
       }
    }
 
@@ -219,122 +183,5 @@ public class DefaultPlayerController implements PlayerController {
          return ZekrBasicPlayer.UNKNOWN;
       }
       return player.getStatus();
-   }
-
-   public void addBasicPlayerListener(BasicPlayerListener bpl) {
-      playerListenerList.add(bpl);
-      // player.addBasicPlayerListener(bpl);
-   }
-
-   public Collection<BasicPlayerListener> getListeners() {
-      return playerListenerList;
-   }
-
-   public void removeBasicPlayerListener(BasicPlayerListener bpl) {
-      playerListenerList.remove(bpl);
-   }
-
-   /**
-    * Sets volume. It is applied to the player thread only if player status is
-    * {@link PlayerController#PLAYING} or {@link PlayerController#PAUSED}
-    * 
-    * @param volume a number between 0 to 100
-    */
-   public void setVolume(int volume) {
-      this.volume = volume;
-      props.setProperty("audio.volume", volume);
-
-      int stat = getStatus();
-      if (stat == PLAYING || stat == PAUSED) {
-         setGain(volume / 100.0);
-      }
-   }
-
-   /**
-    * @return volume: a number between 0 to 100
-    */
-   public int getVolume() {
-      return volume;
-   }
-
-   public boolean isMultiAya() {
-      return !"aya".equals(playScope);
-      // return multiAya;
-   }
-
-   public int getInterval() {
-      return interval;
-   }
-
-   public void setInterval(int interval) {
-      this.interval = interval;
-      props.setProperty("audio.interval", interval);
-   }
-
-   public int getRepeatTime() {
-      return repeatTime;
-   }
-
-   public void setRepeatTime(int repeatTime) {
-      this.repeatTime = repeatTime;
-      props.setProperty("audio.repeatTime", repeatTime);
-   }
-
-   public PlayingItem getPlayingItem() {
-      return this.playingItem;
-   }
-
-   public void setPlayingItem(PlayingItem playingItem) {
-      this.playingItem = playingItem;
-   }
-
-   public PlayableObject getCurrentPlayableObject() {
-      return currentPlayableObject;
-   }
-
-   public String getPlayScope() {
-      return playScope;
-   }
-
-   public void setPlayScope(String playScope) {
-      this.playScope = playScope;
-      props.setProperty("audio.playScope", playScope);
-   }
-
-   @SuppressWarnings({ "rawtypes" })
-   public Map getCurrentAudioInfo() {
-      return currentAudioInfo;
-   }
-
-   @Override
-   public int getCurrentAudioIndex() {
-      return currentAudioIndex;
-   }
-
-   @Override
-   public void setCurrentAudioIndex(int currentAudioIndex) {
-      this.currentAudioIndex = currentAudioIndex;
-   }
-
-   @Override
-   public int getRecitationCount() {
-      return ApplicationConfig.getInstance().getAudio().getCurrentList().size();
-   }
-
-   @Override
-   public boolean isLastRecitation() {
-      return getCurrentAudioIndex() + 1 >= getRecitationCount();
-   }
-
-   @Override
-   public boolean gotoNextAudio() {
-      if (getCurrentAudioIndex() + 1 >= getRecitationCount()) {
-         // reset
-         currentAudioIndex = 0;
-         return true;
-      } else {
-         currentAudioIndex++;
-         return false;
-      }
    }
 }

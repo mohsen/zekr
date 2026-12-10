@@ -10,6 +10,7 @@ package net.sf.zekr.engine.network;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.ProxySelector;
@@ -86,16 +87,59 @@ public class NetworkController {
 	 * @throws IOException
 	 */
 	public InputStream openSteam(String uri) throws URISyntaxException, IOException {
-		URL url = new URL(uri);
-		URLConnection conn = url.openConnection(getProxy(uri));
-		return conn.getInputStream();
+		return open(uri, -1);
 	}
 
 	public InputStream openSteam(String uri, int timeout) throws URISyntaxException, IOException {
+		return open(uri, timeout);
+	}
+
+	private static final int MAX_REDIRECTS = 5;
+
+	/**
+	 * Opens a stream, following HTTP redirects manually. {@link HttpURLConnection} does not follow redirects
+	 * across protocols (e.g. http to https), which many recitation servers now use. Redirects from https to
+	 * http (downgrade) or to non-HTTP schemes are refused.
+	 */
+	private InputStream open(String uri, int timeout) throws URISyntaxException, IOException {
 		URL url = new URL(uri);
-		URLConnection conn = url.openConnection(getProxy(uri));
-		conn.setReadTimeout(timeout);
-		conn.setUseCaches(true);
-		return conn.getInputStream();
+		for (int i = 0; i <= MAX_REDIRECTS; i++) {
+			URLConnection conn = url.openConnection(getProxy(url.toString()));
+			if (timeout >= 0) {
+				conn.setReadTimeout(timeout);
+				conn.setConnectTimeout(timeout);
+				conn.setUseCaches(true);
+			}
+			if (!(conn instanceof HttpURLConnection)) {
+				return conn.getInputStream();
+			}
+			HttpURLConnection http = (HttpURLConnection) conn;
+			http.setInstanceFollowRedirects(true); // same-protocol redirects
+			int code = http.getResponseCode();
+			if (code == HttpURLConnection.HTTP_MOVED_PERM || code == HttpURLConnection.HTTP_MOVED_TEMP
+					|| code == HttpURLConnection.HTTP_SEE_OTHER || code == 307 || code == 308) {
+				String location = http.getHeaderField("Location");
+				http.disconnect();
+				if (location == null) {
+					throw new IOException("Redirect without Location header: " + url);
+				}
+				URL next = url.toURI().resolve(location).toURL();
+				String scheme = next.getProtocol().toLowerCase();
+				if (!"http".equals(scheme) && !"https".equals(scheme)) {
+					throw new IOException("Refusing redirect to unsupported scheme: " + next);
+				}
+				if ("https".equalsIgnoreCase(url.getProtocol()) && "http".equals(scheme)) {
+					throw new IOException("Refusing https to http redirect: " + next);
+				}
+				url = next;
+				continue;
+			}
+			if (code >= 400) {
+				http.disconnect();
+				throw new IOException("HTTP " + code + " for " + url);
+			}
+			return http.getInputStream();
+		}
+		throw new IOException("Too many redirects: " + uri);
 	}
 }

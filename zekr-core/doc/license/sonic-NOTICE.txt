@@ -1,0 +1,6 @@
+Sonic library (src/sonic/Sonic.java)
+Copyright 2010, 2011 Bill Cox
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Source: https://github.com/waywardgeek/sonic (Sonic.java, unmodified)
+
+Used by Zekr to change recitation playback speed without changing pitch.

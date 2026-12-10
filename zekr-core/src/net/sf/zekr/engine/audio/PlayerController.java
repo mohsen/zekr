@@ -218,4 +218,34 @@ public interface PlayerController {
     */
    public boolean gotoNextAudio();
 
+   /**
+    * @return <code>true</code> if the current item can be seeked (and its progress reported) by this engine. The
+    *         default implementation supports only local files.
+    */
+   default boolean isSeekSupported() {
+      PlayableObject cpo = getCurrentPlayableObject();
+      return cpo != null && cpo.getFile() != null;
+   }
+
+   /**
+    * @return <code>true</code> if this engine can change playback speed ({@link #setRate(double)}).
+    */
+   default boolean isRateSupported() {
+      return false;
+   }
+
+   /**
+    * @return playback speed, 1.0 being normal speed.
+    */
+   default double getRate() {
+      return 1.0;
+   }
+
+   /**
+    * Sets playback speed for the current and following items. Ignored by engines which do not support it.
+    *
+    * @param rate playback speed, 1.0 being normal speed
+    */
+   default void setRate(double rate) {
+   }
 }

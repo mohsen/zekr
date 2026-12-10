@@ -57,7 +57,7 @@ import net.sf.zekr.engine.addonmgr.Resource;
 import net.sf.zekr.engine.audio.Audio;
 import net.sf.zekr.engine.audio.AudioCacheManager;
 import net.sf.zekr.engine.audio.AudioData;
-import net.sf.zekr.engine.audio.DefaultPlayerController;
+import net.sf.zekr.engine.audio.PlayerControllerFactory;
 import net.sf.zekr.engine.audio.PlayerController;
 import net.sf.zekr.engine.audio.RecitationPackConverter;
 import net.sf.zekr.engine.bookmark.BookmarkException;
@@ -1048,8 +1048,8 @@ public class ApplicationConfig implements ConfigNaming {
       // new Timer("Audio Cache Task", true).schedule(new AudioCacheManagerTimerTask(audioCacheManager), 60000, period);
 
       logger.debug("Initialize player controller.");
-      playerController = new DefaultPlayerController(props);
-      searchPlayerController = new DefaultPlayerController(props);
+      playerController = PlayerControllerFactory.create(props);
+      searchPlayerController = PlayerControllerFactory.create(props);
    }
 
    private void extractRevelOrderInfo() {

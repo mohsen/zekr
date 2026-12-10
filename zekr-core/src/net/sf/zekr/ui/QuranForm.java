@@ -10,6 +10,8 @@
 package net.sf.zekr.ui;
 
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -31,6 +33,7 @@ import net.sf.zekr.common.resource.QuranPropertiesUtils;
 import net.sf.zekr.common.resource.QuranText;
 import net.sf.zekr.common.runtime.HtmlGenerationException;
 import net.sf.zekr.common.runtime.HtmlRepository;
+import net.sf.zekr.common.runtime.Naming;
 import net.sf.zekr.engine.audio.BasicPlayerAdapter;
 import net.sf.zekr.engine.audio.PlayerController;
 import net.sf.zekr.engine.audio.PlayerException;
@@ -53,7 +56,6 @@ import net.sf.zekr.engine.search.tanzil.DefaultSearchScorer;
 import net.sf.zekr.engine.search.tanzil.SimpleSearchResultHighlighter;
 import net.sf.zekr.engine.search.ui.ManageScopesForm;
 import net.sf.zekr.engine.search.ui.SearchScopeForm;
-import net.sf.zekr.engine.update.UpdateManager;
 import net.sf.zekr.ui.helper.EventProtocol;
 import net.sf.zekr.ui.helper.EventUtils;
 import net.sf.zekr.ui.helper.FormUtils;
@@ -64,6 +66,8 @@ import org.apache.lucene.search.Sort;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.browser.Browser;
 import org.eclipse.swt.browser.BrowserFunction;
+import org.eclipse.swt.browser.LocationAdapter;
+import org.eclipse.swt.browser.LocationEvent;
 import org.eclipse.swt.browser.ProgressAdapter;
 import org.eclipse.swt.browser.ProgressEvent;
 import org.eclipse.swt.custom.SashForm;
@@ -257,7 +261,6 @@ public class QuranForm extends BaseForm {
    /** specifies if audio player automatically brings user to the next sura */
    boolean playerAutoNextSura = false;
 
-   private UpdateManager updateManager;
 
    private BrowserCallbackHandler bch = new BrowserCallbackHandler(this);
    private SearchResultNavigator searchNav, advSearchNav, rootNav;
@@ -323,7 +326,10 @@ public class QuranForm extends BaseForm {
       viewLayout = 0; // no layout set yet
 
       title = meaning("TITLE");
-      shell = createShell(display, SWT.SHELL_TRIM | lang.getSWTDirection());
+      // Keep the Win32 frame unmirrored during native menu repaints.
+      // The menu bar and client area each set their own language direction.
+      int frameDirection = GlobalConfig.isWindows ? SWT.LEFT_TO_RIGHT : lang.getSWTDirection();
+      shell = createShell(display, SWT.SHELL_TRIM | frameDirection);
       shell.setText(title);
       shell.setImages(new Image[] { new Image(display, resource.getString("icon.form16")),
             new Image(display, resource.getString("icon.form32")), new Image(display, resource.getString("icon.form48")),
@@ -344,17 +350,17 @@ public class QuranForm extends BaseForm {
       createTrayIconOnce();
 
       // after makeFrame browsers are instantiated
-      new BrowserFunction(quranBrowser, "javaFunction") {
+      configureViewBrowser(quranBrowser);
+      configureViewBrowser(transBrowser);
+      new BrowserFunction(quranBrowser, "javaFunction", true, new String[0]) {
          public Object function(Object[] arguments) {
-            Object ret = bch.newCallbackHandler(arguments);
-            return ret;
+            return isCurrentView(quranBrowser) ? bch.newCallbackHandler(arguments) : null;
          }
       };
 
-      new BrowserFunction(transBrowser, "javaFunction") {
+      new BrowserFunction(transBrowser, "javaFunction", true, new String[0]) {
          public Object function(Object[] arguments) {
-            Object ret = bch.newCallbackHandler(arguments);
-            return ret;
+            return isCurrentView(transBrowser) ? bch.newCallbackHandler(arguments) : null;
          }
       };
 
@@ -377,7 +383,6 @@ public class QuranForm extends BaseForm {
       };
       shell.addDisposeListener(dl);
 
-      updateManager = new UpdateManager(this);
       shell.addShellListener(new ShellAdapter() {
          @Override
          public void shellIconified(ShellEvent event) {
@@ -390,14 +395,6 @@ public class QuranForm extends BaseForm {
          public void shellDeiconified(ShellEvent e) {
          }
 
-         public void shellActivated(ShellEvent e) {
-            if (config.getProps().getBoolean("update.enable", false)) {
-               if (updateManager.isCheckNeeded()) {
-                  logger.debug("Time for check for update!");
-                  updateManager.check(false);
-               }
-            }
-         }
       });
 
       shell.addListener(EventProtocol.CUSTOM_ZEKR_EVENT, new Listener() {
@@ -463,7 +460,7 @@ public class QuranForm extends BaseForm {
          }
       });
 
-      final Menu menu = new Menu(shell, SWT.POP_UP);
+      final Menu menu = new Menu(shell, SWT.POP_UP | lang.getSWTDirection());
       Listener listener = new Listener() {
          public void handleEvent(Event event) {
             Object data = ((MenuItem) event.widget).getData();
@@ -908,6 +905,42 @@ public class QuranForm extends BaseForm {
 
       nextPage.setToolTipText(lang.getMeaning("MENU_NEXT_" + key));
       prevPage.setToolTipText(lang.getMeaning("MENU_PREV_" + key));
+   }
+
+   private static final String EXPECTED_VIEW = "zekr.expectedView";
+
+   void showView(Browser browser, String url) {
+      browser.setData(EXPECTED_VIEW, viewPath(url));
+      browser.setUrl(url);
+   }
+
+   private static void configureViewBrowser(Browser browser) {
+      browser.addLocationListener(new LocationAdapter() {
+         @Override
+         public void changing(LocationEvent event) {
+            Path location = viewPath(event.location);
+            event.doit = event.top && location != null && location.equals(browser.getData(EXPECTED_VIEW));
+         }
+      });
+      browser.addOpenWindowListener(event -> event.required = true);
+   }
+
+   private static boolean isCurrentView(Browser browser) {
+      Path location = viewPath(browser.getUrl());
+      return location != null && location.equals(browser.getData(EXPECTED_VIEW));
+   }
+
+   private static Path viewPath(String url) {
+      try {
+         URI uri = URI.create(url);
+         if (!"file".equalsIgnoreCase(uri.getScheme()) || uri.getRawAuthority() != null || uri.getRawQuery() != null) {
+            return null;
+         }
+         Path path = Path.of(URI.create(url.split("#", 2)[0])).toAbsolutePath().normalize();
+         return path.startsWith(Path.of(Naming.getViewCacheDir()).toAbsolutePath().normalize()) ? path : null;
+      } catch (IllegalArgumentException e) {
+         return null;
+      }
    }
 
    private int getBrowserStyle() {
@@ -1577,7 +1610,7 @@ public class QuranForm extends BaseForm {
          try {
             transBrowser.addProgressListener(tpl);
             logger.info("Set translation location to " + uvc.getLocation());
-            transBrowser.setUrl(transUri = HtmlRepository.getTransUri(uvc.getLocation()));
+            showView(transBrowser, transUri = HtmlRepository.getTransUri(uvc.getLocation()));
          } catch (HtmlGenerationException e) {
             logger.log(e);
          }
@@ -1627,7 +1660,7 @@ public class QuranForm extends BaseForm {
             } else {
                quranUri = HtmlRepository.getQuranUri(uvc.getLocation());
             }
-            quranBrowser.setUrl(quranUri);
+            showView(quranBrowser, quranUri);
          } else {
             focusOnAya(quranBrowser, uvc.getLocation());
          }
@@ -1820,7 +1853,7 @@ public class QuranForm extends BaseForm {
          pageNo = pageNo == 0 ? 1 : pageNo;
          logger.info("Navigate to page #" + pageNo + " of advanced search result.");
          Browser searchBrowser = viewLayout == TRANS_ONLY ? transBrowser : quranBrowser;
-         searchBrowser.setUrl(quranUri = HtmlRepository.getAdvancedSearchQuranUri(asr, pageNo - 1));
+         showView(searchBrowser, quranUri = HtmlRepository.getAdvancedSearchQuranUri(asr, pageNo - 1));
          pageChanged = true;
       } catch (HtmlGenerationException e) {
          logger.log(e);
@@ -1858,7 +1891,7 @@ public class QuranForm extends BaseForm {
          pageNo = pageNo == 0 ? 1 : pageNo;
          logger.info("Navigate to page #" + pageNo + " of search result.");
          Browser searchBrowser = viewLayout == TRANS_ONLY ? transBrowser : quranBrowser;
-         searchBrowser.setUrl(quranUri = HtmlRepository.getAdvancedSearchQuranUri(sr, pageNo - 1));
+         showView(searchBrowser, quranUri = HtmlRepository.getAdvancedSearchQuranUri(sr, pageNo - 1));
          pageChanged = true;
       } catch (HtmlGenerationException e) {
          logger.log(e);

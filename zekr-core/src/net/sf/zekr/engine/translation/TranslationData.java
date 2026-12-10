@@ -149,7 +149,7 @@ public class TranslationData extends AbstractQuranText implements Signable, Reso
          }
 
          byte[] textBuf = new byte[(int) ze.getSize()];
-         if (!verify(zf.getInputStream(ze), textBuf))
+         if (!verify(zf.getInputStream(ze), textBuf) && signature != null)
             logger.warn("Unauthorized translation data pack: " + this);
          // throw new TranslationException("INVALID_TRANSLATION_SIGNATURE", new String[] { name });
 
@@ -193,6 +193,10 @@ public class TranslationData extends AbstractQuranText implements Signable, Reso
    private boolean verify(InputStream is, byte[] textBuf) throws IOException {
       BufferedInputStream bis = new BufferedInputStream(is, 262144);
       bis.read(textBuf, 0, textBuf.length);
+
+      if (signature == null) {
+         return false;
+      }
 
       logger.debug("Verifying translation text.");
       try {

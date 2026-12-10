@@ -42,6 +42,7 @@ import org.w3c.dom.NodeList;
  * @author Mohsen Saboorian
  */
 public class UpdateManager {
+   private static final boolean UPDATE_SERVICE_AVAILABLE = false;
    public enum State {
       IDLE, CHECKING
    }
@@ -92,6 +93,9 @@ public class UpdateManager {
    }
 
    public boolean check(final boolean manual) {
+      if (!UPDATE_SERVICE_AVAILABLE) {
+         return false;
+      }
       if (quranForm == null || quranForm.getShell() == null || quranForm.getShell().isDisposed()) {
          logger.warn("Cannot check for update as main shell is disposed.");
       }

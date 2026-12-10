@@ -9,6 +9,8 @@
 package net.sf.zekr.ui;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -147,8 +149,7 @@ public class QuranFormMenuFactory {
       menu = new Menu(shell, SWT.BAR | direction);
 
       // ---- File -----
-      file = new MenuItem(menu, SWT.CASCADE | direction);
-      file.setText(FormUtils.addAmpersand(lang.getMeaning("FILE")));
+      file = addMenuBarItem("FILE");
 
       // set the menu for the File option
       Menu fileMenu = new Menu(shell, SWT.DROP_DOWN | direction);
@@ -168,8 +169,7 @@ public class QuranFormMenuFactory {
       }
 
       // ---- View -----
-      view = new MenuItem(menu, SWT.CASCADE | direction);
-      view.setText(FormUtils.addAmpersand(lang.getMeaning("VIEW")));
+      view = addMenuBarItem("VIEW");
 
       // set the menu for the View option
       viewMenu = new Menu(shell, SWT.DROP_DOWN | direction);
@@ -420,8 +420,8 @@ public class QuranFormMenuFactory {
       transLineLayoutItem.addListener(SWT.Selection, inlineListener);
       transLineLayoutItem.setData("trans");
 
-      MenuItem gotoMenuItem = createMenuItem(SWT.CASCADE, menu, lang.getMeaning("GOTO"), null);
-      Menu gotoMenu = new Menu(shell, SWT.DROP_DOWN);
+      MenuItem gotoMenuItem = addMenuBarItem("GOTO");
+      Menu gotoMenu = new Menu(shell, SWT.DROP_DOWN | direction);
       gotoMenuItem.setMenu(gotoMenu);
 
       randomAyaItem = createMenuItem(SWT.PUSH, gotoMenu, lang.getMeaning("RANDOM_AYA"), "gotoRandomAya", "icon.menu.randomAya");
@@ -473,7 +473,7 @@ public class QuranFormMenuFactory {
 
       // show view parts
       MenuItem showView = createMenuItem(SWT.CASCADE, viewMenu, lang.getMeaning("PANEL"), null);
-      Menu showViewMenu = new Menu(shell, SWT.DROP_DOWN);
+      Menu showViewMenu = new Menu(shell, SWT.DROP_DOWN | direction);
       showView.setMenu(showViewMenu);
       detailPanelItem = createMenuItem(SWT.CHECK, showViewMenu, lang.getMeaning("DETAIL_PANEL"), "toggleDetailPanel", null);
       detailPanelItem.setSelection(props.getBoolean("view.panel.detail", true));
@@ -484,8 +484,7 @@ public class QuranFormMenuFactory {
             "icon.menu.fullScreen");
 
       // ---- Audio ------
-      MenuItem audioItem = new MenuItem(menu, SWT.CASCADE | direction);
-      audioItem.setText(FormUtils.addAmpersand(lang.getMeaning("AUDIO")));
+      MenuItem audioItem = addMenuBarItem("AUDIO");
 
       audioMenu = new Menu(shell, SWT.DROP_DOWN | direction);
       audioItem.setMenu(audioMenu);
@@ -556,8 +555,7 @@ public class QuranFormMenuFactory {
       createOrUpdateBookmarkMenu();
 
       // ---- Tools -----
-      MenuItem tools = new MenuItem(menu, SWT.CASCADE | direction);
-      tools.setText(FormUtils.addAmpersand(lang.getMeaning("TOOLS")));
+      MenuItem tools = addMenuBarItem("TOOLS");
 
       Menu toolsMenu = new Menu(shell, SWT.DROP_DOWN | direction);
       tools.setMenu(toolsMenu);
@@ -610,8 +608,7 @@ public class QuranFormMenuFactory {
       createMenuItem(SWT.PUSH, toolsMenu, lang.getMeaning("OPTIONS") + "...", "options", "icon.menu.options");
 
       // Help menu
-      MenuItem help = new MenuItem(menu, SWT.CASCADE | direction);
-      help.setText(FormUtils.addAmpersand(lang.getMeaning("HELP")));
+      MenuItem help = addMenuBarItem("HELP");
 
       // set the menu for the Help option
       Menu helpMenu = new Menu(shell, SWT.DROP_DOWN | direction);
@@ -626,9 +623,9 @@ public class QuranFormMenuFactory {
       // separator
       new MenuItem(helpMenu, SWT.SEPARATOR);
 
-      MenuItem check4UpdateItem = createMenuItem(SWT.PUSH, helpMenu, lang.getMeaning("CHECK4UPDATE") + "...", "check4Update",
-            "icon.menu.check4Update");
-      check4UpdateItem.setEnabled(props.getBoolean("update.enableMenu", true));
+      // Check for Updates is hidden while there is no maintained update service.
+      // createMenuItem(SWT.PUSH, helpMenu, lang.getMeaning("CHECK4UPDATE") + "...", "check4Update",
+      //       "icon.menu.check4Update");
 
       new MenuItem(helpMenu, SWT.SEPARATOR);
       createMenuItem(SWT.PUSH, helpMenu, lang.getMeaning("ABOUT"), "about", "icon.menu.about");
@@ -638,6 +635,15 @@ public class QuranFormMenuFactory {
       }
 
       return menu;
+   }
+
+   private MenuItem addMenuBarItem(String labelKey) {
+      // Win32 uses the frame's orientation to lay out the native menu bar.
+      boolean reverseOrder = GlobalConfig.isWindows && rtl && shell.getOrientation() == SWT.LEFT_TO_RIGHT;
+      int index = reverseOrder ? 0 : menu.getItemCount();
+      MenuItem item = new MenuItem(menu, SWT.CASCADE | direction, index);
+      item.setText(FormUtils.addAmpersand(lang.getMeaning(labelKey)));
+      return item;
    }
 
    private void hoolSetupMacCocoaApplicationMenu() {
@@ -750,10 +756,8 @@ public class QuranFormMenuFactory {
       List<TranslationData> trans = config.getTranslation().getAllTranslation();
       String transNameMode = props.getString("trans.name.mode", "english");
       for (TranslationData td : trans) {
-         String img = getTranslationValidityIcon(td);
-
          final MenuItem transItem = createMenuItem(SWT.RADIO, transMenu, td.getName(transNameMode, rtl)
-               + (rtl ? I18N.LRM + "" : ""), img);
+               + (rtl ? I18N.LRM + "" : ""), null);
 
          transItem.setData(td.id);
          if (config.getTranslation().getDefault().id.equals(transItem.getData())) {
@@ -850,29 +854,17 @@ public class QuranFormMenuFactory {
       return recitationListMenu;
    }
 
-   private String getTranslationValidityIcon(TranslationData td) {
-      String img = "icon.menu.transUnknown";
-      if (td.getVerificationResult() == TranslationData.AUTHENTIC) {
-         img = "icon.menu.transValid";
-      } else if (td.getVerificationResult() == TranslationData.NOT_AUTHENTIC) {
-         img = "icon.menu.transInvalid";
-      }
-      return img;
-   }
-
    protected void createOrUpdateBookmarkMenu() {
       Menu bookmarksMenu;
       MenuItem bookmarks;
 
       bookmarks = getBookmarksMenu();
       if (bookmarks == null) {
-         bookmarks = new MenuItem(menu, SWT.CASCADE);
+         bookmarks = addMenuBarItem("BOOKMARKS");
+         bookmarks.setData("bookmarks");
       } else {
          bookmarks.getMenu().dispose();
       }
-
-      bookmarks.setText(FormUtils.addAmpersand(lang.getMeaning("BOOKMARKS")));
-      bookmarks.setData("bookmarks");
 
       bookmarksMenu = new Menu(shell, SWT.DROP_DOWN | direction);
       bookmarks.setMenu(bookmarksMenu);
@@ -1001,16 +993,20 @@ public class QuranFormMenuFactory {
 
          for (File file2Import : list) {
             logger.info("Copy and extract theme file \"" + file2Import.getName() + "\" to " + destDir);
-            ZipUtils.extract(file2Import, destDir);
-
             String themeId = FilenameUtils.getBaseName(file2Import.getName());
-            File origTheme = new File(destDir + "/" + themeId + "/" + ApplicationPath.THEME_DESC);
-            logger.debug("Copy customizable theme properties " + origTheme.getName() + " to " + Naming.getThemePropsDir());
-            FileUtils.copyFile(origTheme, new File(Naming.getThemePropsDir() + "/" + themeId + ".properties"));
+            ZipUtils.install(file2Import, destDir, null, extracted -> {
+               Path theme = extracted.resolve(themeId);
+               try (var entries = Files.list(extracted)) {
+                  if (!entries.toList().equals(java.util.List.of(theme))
+                        || !Files.isRegularFile(theme.resolve(ApplicationPath.THEME_DESC))) {
+                     throw new IOException("Expected a single theme folder matching the archive name");
+                  }
+               }
+            });
             logger.debug("Importing theme done successfully.");
          }
          MessageBoxUtils.showMessage(lang.getMeaning("RESTART_APP"));
-      } catch (IOException e) {
+      } catch (Exception e) {
          MessageBoxUtils.showActionFailureError(e);
          logger.implicitLog(e);
       }
@@ -1281,8 +1277,6 @@ public class QuranFormMenuFactory {
          if (quranForm.viewLayout != QuranForm.QURAN_ONLY) {
             quranForm.reload();
          }
-         TranslationData td = config.getTranslation().get(transId);
-         mi.setImage(new Image(shell.getDisplay(), resource.getString(getTranslationValidityIcon(td))));
       } catch (ZekrMessageException zme) {
          logger.error(zme);
          MessageBoxUtils.showError(zme);

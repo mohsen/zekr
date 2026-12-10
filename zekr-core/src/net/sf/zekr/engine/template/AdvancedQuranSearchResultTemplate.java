@@ -76,7 +76,7 @@ public class AdvancedQuranSearchResultTemplate extends BaseViewTemplate {
          }
 
          ThemeData theme = config.getTheme().getCurrent();
-         ret = engine.getUpdated(theme.getPath() + "/" + resource.getString("theme.search.result"));
+         ret = engine.getUpdated(theme.getTemplatePath() + "/" + resource.getString("theme.search.result"));
          return ret;
       } catch (Exception e) {
          throw new TemplateTransformationException(e);

@@ -121,6 +121,33 @@ public class VelocityUtils {
       return buf.toString();
    }
 
+   public String escapeHtml(String text) {
+      if (text == null) {
+         return "";
+      }
+      return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&#39;");
+   }
+
+   public String cleanSearchResult(String text) {
+      return org.jsoup.Jsoup.clean(text, "", org.jsoup.safety.Safelist.none()
+            .addTags("span", "b", "em", "strong", "i", "br").addAttributes("span", "class"),
+            new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
+   }
+
+   /**
+    * Sanitizes Quran text for HTML output. Quran text may carry app-generated markup (e.g.
+    * <code>&lt;span class="waqfSign"&gt;</code> from {@link net.sf.zekr.common.resource.filter.QuranWriterFilter}),
+    * so it must not be fully escaped. Only <code>span</code> tags with a <code>class</code> attribute are kept.
+    */
+   public String quranText(String text) {
+      if (text == null) {
+         return "";
+      }
+      return org.jsoup.Jsoup.clean(text, "", org.jsoup.safety.Safelist.none().addTags("span")
+            .addAttributes("span", "class"), new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
+   }
+
    private static Pattern COMMENTARY = Pattern.compile("\\[\\[([^\\[\\]]+)\\]\\]");
 
    public String processAya(String str) {
@@ -128,7 +155,7 @@ public class VelocityUtils {
          return "";
       }
 
-      str = StringUtils.replace(str, "\\\\", "<br/>");
+      str = StringUtils.replace(escapeHtml(str), "\\\\", "<br/>");
 
       Matcher m;
       int i = 1;

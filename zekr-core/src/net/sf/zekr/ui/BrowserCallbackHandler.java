@@ -60,6 +60,10 @@ public class BrowserCallbackHandler {
 			} catch (Exception e) {
 				return null; // do nothing
 			}
+			if (page < 0 || page > config.getQuranPaging().getDefault().size()
+					|| (page == 0 && (sura < 1 || sura > QuranPropertiesUtils.QURAN_SURA_COUNT || aya < 1))) {
+				return null;
+			}
 			logger.info("Goto (sura: " + sura + ", aya: " + aya + ", page: " + page + ")");
 			form.browserGoto(sura, aya, page, method.startsWith("ZEKR::REDIRECT"));
 		} else if ("ZEKR::TRANS".equals(method) && config.getTranslation().getDefault() != null) {
@@ -70,6 +74,9 @@ public class BrowserCallbackHandler {
 				aya = parseInteger(args[2]);
 			} catch (Exception e1) {
 				return null; // do nothing
+			}
+			if (!QuranPropertiesUtils.isValid(sura, aya)) {
+				return null;
 			}
 			PopupBox pe = null;
 			boolean isQuranTarget = false;
@@ -95,6 +102,9 @@ public class BrowserCallbackHandler {
 					logger.log(e);
 				}
 			}
+			if (pe == null) {
+				return null;
+			}
 			Point p = form.display.getCursorLocation();
 			p.y += 15;
 			int x = 300;
@@ -102,8 +112,15 @@ public class BrowserCallbackHandler {
 		} else if ("ZEKR::NEXT".equals(method)) {
 			form.quranFormController.gotoNextAya();
 		} else if ("ZEKR::PLAY".equals(method)) {
-			IQuranLocation loc = QuranPropertiesUtils.getLocation((String) args[1]);
-			boolean play = Boolean.parseBoolean((String) args[2]);
+			if (args.length != 3 || !(args[1] instanceof String location)
+					|| !location.matches("[0-9]{1,3}-[0-9]{1,3}") || !isBoolean(args[2])) {
+				return null;
+			}
+			IQuranLocation loc = QuranPropertiesUtils.getLocation(location);
+			if (!loc.isValid()) {
+				return null;
+			}
+			boolean play = Boolean.parseBoolean(args[2].toString());
 			if (play) {
 				PlayableObject playableObject = config.getAudioCacheManager().getPlayableObject(loc, 0);
 				if (playableObject == null) {
@@ -118,13 +135,27 @@ public class BrowserCallbackHandler {
 				form.searchPlayerController.stop();
 			}
 		} else if ("ZEKR::ZOOM".equals(method)) {
-			int zoom = (int) Double.parseDouble(args[1].toString());
+			if (args.length < 2 || args.length > 3) {
+				return null;
+			}
+			int zoom;
+			try {
+				zoom = parseInteger(args[1]);
+			} catch (RuntimeException e) {
+				return null;
+			}
+			if (zoom < -10 || zoom > 10) {
+				return null;
+			}
 			String layout = config.getViewLayout();
 			boolean onlyTrans = false;
 			boolean onlyQuran = false;
 			if (ApplicationConfig.SEPARATE_LAYOUT.equals(layout)) {
+				if (args.length != 3 || !isBoolean(args[2])) {
+					return null;
+				}
 				onlyTrans = Boolean.parseBoolean(args[2].toString());
-				onlyQuran = !Boolean.parseBoolean(args[2].toString());
+				onlyQuran = !onlyTrans;
 			}
 
 			ThemeData themeData = config.getTheme().getCurrent();
@@ -135,7 +166,7 @@ public class BrowserCallbackHandler {
 					String key = entry.getKey();
 					if (key.startsWith("trans_") && key.endsWith("fontSize")) {
 						int transFontSize = MapUtils.getIntValue(props, key, 10);
-						transFontSize += zoom;
+						transFontSize = Math.clamp((long) transFontSize + zoom, 1, 200);
 						props.put(key, String.valueOf(transFontSize));
 					}
 				}
@@ -144,7 +175,7 @@ public class BrowserCallbackHandler {
 			if (!onlyTrans) {
 				String quranFontSizeKey = "quran_fontSize";
 				int quranFontSize = MapUtils.getIntValue(props, quranFontSizeKey, 10);
-				quranFontSize += zoom;
+				quranFontSize = Math.clamp((long) quranFontSize + zoom, 1, 200);
 				props.put(quranFontSizeKey, String.valueOf(quranFontSize));
 			}
 
@@ -152,6 +183,10 @@ public class BrowserCallbackHandler {
 		}
 		return null;
 	}
+	private static boolean isBoolean(Object value) {
+		return value instanceof Boolean || "true".equals(value) || "false".equals(value);
+	}
+
     static int parseInteger(Object value) {
         if (value instanceof Number) {
             double number = ((Number) value).doubleValue();

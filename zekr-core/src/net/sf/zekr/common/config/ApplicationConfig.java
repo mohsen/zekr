@@ -10,6 +10,8 @@
 package net.sf.zekr.common.config;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.FileFilter;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -760,18 +762,14 @@ public class ApplicationConfig implements ConfigNaming {
             logger.warn("Will ignore invalid translation archive \"" + zipFile.getName() + "\".");
             return null;
          }
-         Reader reader = new InputStreamReader(is, "UTF-8");
-         PropertiesConfiguration pc = new PropertiesConfiguration();
-         pc.load(reader);
-         reader.close();
-         is.close();
+         PropertiesConfiguration pc = ConfigUtils.loadPackConfig(is);
 
          td = new TranslationData();
          td.version = pc.getString(VERSION_ATTR);
          td.id = pc.getString(ID_ATTR);
          td.locale = new Locale(pc.getString(LANG_ATTR, "en"), pc.getString(COUNTRY_ATTR, "US"));
          td.encoding = pc.getString(ENCODING_ATTR, "ISO-8859-1");
-         td.direction = pc.getString(DIRECTION_ATTR, "ltr");
+         td.direction = "rtl".equalsIgnoreCase(pc.getString(DIRECTION_ATTR)) ? "rtl" : "ltr";
          td.file = pc.getString(FILE_ATTR);
          td.name = pc.getString(NAME_ATTR);
          td.localizedName = pc.getString(LOCALIZED_NAME_ATTR, td.name);
@@ -811,7 +809,6 @@ public class ApplicationConfig implements ConfigNaming {
    @SuppressWarnings("unchecked")
    private void extractViewProps() {
       ThemeData td;
-      Reader reader;
       String def = props.getString("theme.default");
       logger.info("Loading theme .properties files.");
 
@@ -842,12 +839,7 @@ public class ApplicationConfig implements ConfigNaming {
                   logger.info("Copy theme " + origThemes[i].getName() + " to " + Naming.getThemePropsDir());
                   FileUtils.copyFile(origThemeDesc, targetThemeFile);
                }
-               FileInputStream fis = new FileInputStream(targetThemeFile);
-               reader = new InputStreamReader(fis, "UTF-8");
-               PropertiesConfiguration pc = new PropertiesConfiguration();
-               pc.load(reader);
-               reader.close();
-               fis.close();
+               PropertiesConfiguration pc = ConfigUtils.loadPackConfig(new FileInputStream(targetThemeFile));
 
                td = new ThemeData();
                td.props = new LinkedHashMap<String, String>(); // order is important for options table!
@@ -974,7 +966,7 @@ public class ApplicationConfig implements ConfigNaming {
    @SuppressWarnings("unchecked")
    public AudioData loadAudioData(File audioFile, boolean convertOldFormat) throws FileNotFoundException,
          UnsupportedEncodingException, ConfigurationException, IOException {
-      PropertiesConfiguration pc = ConfigUtils.loadConfig(audioFile, "UTF-8");
+      PropertiesConfiguration pc = ConfigUtils.loadPackConfig(new FileInputStream(audioFile));
 
       AudioData audioData;
       audioData = new AudioData();
@@ -1533,7 +1525,7 @@ public class ApplicationConfig implements ConfigNaming {
 
    /**
     * This method is used to add a new translation during runtime. It loads translation metadata and adds it to the list of
-    * translations. If translation pack is not authentic, it throws a ZekrMessageException just to inform user.
+    * translations. A pack with an invalid signature raises an exception to inform the user.
     * 
     * @param transFile a translation zip archive to be loaded
     * @throws ZekrMessageException with the proper message key and parameters if any exception occurred
@@ -1546,7 +1538,7 @@ public class ApplicationConfig implements ConfigNaming {
             throw new ZekrMessageException("INVALID_TRANSLATION_FORMAT", new String[] { transFile.getName() });
          }
          translation.add(td);
-         if (!td.verify())
+         if (td.signature != null && !td.verify())
             throw new InvalidResourceException("Translation failed to verify");
          else
             return td;
@@ -1561,84 +1553,43 @@ public class ApplicationConfig implements ConfigNaming {
    public AudioData addNewRecitationPack(File zipFileToImport, String destDir, IntallationProgressListener progressListener)
          throws ZekrMessageException {
       try {
-         ZipFile zipFile = new ZipFile(zipFileToImport);
-         InputStream is = zipFile.getInputStream(new ZipEntry(ApplicationPath.RECITATION_DESC));
-         if (is == null) {
-            logger.debug(String.format("Could not find recitation descriptor %s in the root of the zip archive %s.",
-                  zipFileToImport, ApplicationPath.RECITATION_DESC));
-            throw new ZekrMessageException("INVALID_RECITATION_FORMAT", new String[] { zipFileToImport.getName() });
-         }
-
-         String tempFileName = System.currentTimeMillis() + "-" + ApplicationPath.RECITATION_DESC;
-         tempFileName = System.getProperty("java.io.tmpdir") + "/" + tempFileName;
-         File recitPropsFile = new File(tempFileName);
-         OutputStreamWriter output = null;
-         InputStreamReader input = null;
-         try {
-            output = new OutputStreamWriter(new FileOutputStream(recitPropsFile), "UTF-8");
-            input = new InputStreamReader(is, "UTF-8");
-            IOUtils.copy(input, output);
-         } finally {
-            IOUtils.closeQuietly(output);
-            IOUtils.closeQuietly(input);
-         }
-         logger.debug("Add new recitation: " + recitPropsFile);
-
-         AudioData newAudioData = loadAudioData(recitPropsFile, false);
-         if (newAudioData == null || newAudioData.getId() == null) {
-            logger.debug("Invalid recitation descriptor: " + recitPropsFile);
-            throw new ZekrMessageException("INVALID_RECITATION_FORMAT", new String[] { zipFileToImport.getName() });
-         }
-         File newRecitPropsFile = new File(destDir, newAudioData.id + ".properties");
-
-         if (newRecitPropsFile.exists()) {
-            newRecitPropsFile.delete();
-         }
-         FileUtils.moveFile(recitPropsFile, newRecitPropsFile);
-
-         /*
-         ZipEntry recFolderEntry = zipFile.getEntry(newAudioData.id);
-         if (recFolderEntry == null || !recFolderEntry.isDirectory()) {
-         	logger.warn(String.format("Recitation audio folder (%s) doesn't exist in the root of archive %s.",
-         			newAudioData.id, zipFileToImport));
-         	throw new ZekrMessageException("INVALID_RECITATION_FORMAT", new String[] { zipFileToImport.getName() });
-         }
-         */
-
-         AudioData installedAudioData = audio.get(newAudioData.id);
-         if (installedAudioData != null) {
-            if (newAudioData.compareTo(installedAudioData) < 0) {
-               throw new ZekrMessageException("NEWER_VERSION_INSTALLED", new String[] { recitPropsFile.toString(),
-                     newAudioData.lastUpdate, installedAudioData.lastUpdate });
+         AudioData[] validated = new AudioData[1];
+         boolean installed = ZipUtils.install(zipFileToImport, destDir, progressListener, extracted -> {
+            Path descriptor = extracted.resolve(ApplicationPath.RECITATION_DESC);
+            if (!Files.isRegularFile(descriptor)) {
+               throw new IOException("Recitation pack has no descriptor");
             }
-         }
-
-         newAudioData.file = newRecitPropsFile;
-
-         logger.info(String.format("Start uncompressing recitation: %s with size: %s to %s.", zipFileToImport.getName(),
-               FileUtils.byteCountToDisplaySize(zipFileToImport.length()), destDir));
-
-         boolean result;
-         try {
-            result = ZipUtils.extract(zipFileToImport, destDir, progressListener);
-         } finally {
-            File file = new File(newRecitPropsFile.getParent(), ApplicationPath.RECITATION_DESC);
-            if (file.exists()) {
-               FileUtils.deleteQuietly(file);
+            AudioData data = loadAudioData(descriptor.toFile(), false);
+            if (data == null || data.id == null || !data.id.matches("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
+                  || data.id.endsWith(".") || data.id.matches("(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:[.].*)?")) {
+               throw new IOException("Invalid recitation ID");
             }
+            AudioData previous = audio.get(data.id);
+            if (previous != null && data.compareTo(previous) < 0) {
+               throw new ZekrMessageException("NEWER_VERSION_INSTALLED",
+                     new String[] { zipFileToImport.getName(), data.lastUpdate, previous.lastUpdate });
+            }
+            try (var entries = Files.list(extracted)) {
+               for (Path entry : entries.toList()) {
+                  if (!entry.equals(descriptor)
+                        && !(entry.getFileName().toString().equals(data.id) && Files.isDirectory(entry))) {
+                     throw new IOException("Unexpected entry in recitation pack: " + entry.getFileName());
+                  }
+               }
+            }
+            Files.move(descriptor, extracted.resolve(data.id + ".properties"));
+            data.file = new File(destDir, data.id + ".properties");
+            validated[0] = data;
+         });
+         if (!installed) {
+            return null;
          }
-         if (result) {
-            logger.info("Uncompressing process done: " + zipFileToImport.getName());
-            audio.add(newAudioData);
-         } else {
-            logger.info("Uncompressing process intrrrupted: " + zipFileToImport.getName());
+         AudioData data = validated[0];
+         audio.add(data);
+         if (progressListener != null) {
+            progressListener.finish(data);
          }
-
-         // FileUtils.deleteQuietly(new File(newRecitPropsFile.getParent(), ApplicationPath.RECITATION_DESC));
-
-         progressListener.finish(newAudioData);
-
-         return result ? newAudioData : null;
+         return data;
       } catch (ZekrMessageException zme) {
          throw zme;
       } catch (Exception e) {

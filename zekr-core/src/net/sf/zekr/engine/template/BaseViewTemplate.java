@@ -70,6 +70,7 @@ public abstract class BaseViewTemplate implements ITransformer {
 	 */
 	protected BaseViewTemplate() {
 		ThemeData td = config.getTheme().getCurrent();
+		engine.putAll(td.processedProps);
 		engine.put("DICT", langEngine);
 		engine.put("DIRECTION", langEngine.getDirection());
 		if (config.getTranslation().getDefault() != null) {
@@ -95,11 +96,9 @@ public abstract class BaseViewTemplate implements ITransformer {
 		engine.put("APP_VERSION", GlobalConfig.ZEKR_VERSION);
 		engine.put("UI_DIR", ApplicationPath.UI_DIR);
 		engine.put("CSS_DIR", cssDir);
-		engine.put("THEME_DIR", td.getPath());
+		engine.put("THEME_DIR", td.getTemplatePath());
 		engine.put("UTILS", new VelocityUtils());
 		engine.put("I18N", new I18N(langEngine.getLocale()));
 		engine.put("RES", resource);
-
-		engine.putAll(td.processedProps);
 	}
 }

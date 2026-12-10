@@ -15,6 +15,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Random;
 
+import net.sf.zekr.engine.update.UpdateManager;
 import net.sf.zekr.common.config.ApplicationConfig;
 import net.sf.zekr.common.config.GlobalConfig;
 import net.sf.zekr.common.config.IUserView;
@@ -41,7 +42,6 @@ import net.sf.zekr.engine.bookmark.ui.ManageBookmarkSetsForm;
 import net.sf.zekr.engine.log.Logger;
 import net.sf.zekr.engine.search.Range;
 import net.sf.zekr.engine.translation.ui.CustomTranslationListForm;
-import net.sf.zekr.engine.update.UpdateManager;
 import net.sf.zekr.ui.helper.FormUtils;
 import net.sf.zekr.ui.options.OptionsForm;
 
@@ -211,8 +211,7 @@ public class QuranFormController {
    }
 
    public void check4Update() {
-      UpdateManager manager = new UpdateManager(quranForm);
-      manager.check(true);
+      new UpdateManager(quranForm).check(true);
    }
 
    public void gotoForm() {

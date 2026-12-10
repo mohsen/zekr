@@ -1,4 +1,5 @@
 <head>
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file: 'unsafe-inline'; style-src file: 'unsafe-inline'; img-src file: data:; font-src file: data:; base-uri file:; form-action 'none'" />
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 	<meta http-equiv="Cache-Control" content="no-cache">
 	<base href="$APP_PATH">
@@ -11,5 +12,5 @@
 	<script src="$UI_DIR/js/search.js" language="javascript" type="text/javascript"></script>
 	<script src="$UI_DIR/js/nav.js" language="javascript" type="text/javascript"></script>
 
-	<title>$TITLE</title>
+	<title>$UTILS.escapeHtml($TITLE)</title>
 </head>

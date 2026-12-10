@@ -54,6 +54,16 @@ public class ThemeData {
 		return baseDir + "/" + id;
 	}
 
+	/** Themes customize bundled templates through properties. */
+	public String getTemplatePath() {
+		String bundled = "res/ui/theme/" + id;
+		if (id != null && id.matches("[a-z0-9-]+")
+				&& ThemeData.class.getClassLoader().getResource(bundled + "/page.vm") != null) {
+			return bundled;
+		}
+		return "res/ui/theme/noor";
+	}
+
 	/**
 	 * Will fill <code>processedProps</code> from <code>props</code> field
 	 * 
@@ -64,6 +74,9 @@ public class ThemeData {
 		for (Iterator<Entry<String, String>> iter = props.entrySet().iterator(); iter.hasNext();) {
 			Entry<String, String> entry = iter.next();
 			String key = entry.getKey();
+			if (!key.equals("fontSize") && !key.matches("(quran|trans|print|screen|common)_[A-Za-z0-9_]+")) {
+				continue;
+			}
 			int index;
 			StringBuffer sb = new StringBuffer(key);
 			if ((index = key.indexOf("_" + transLang + "_")) != -1)

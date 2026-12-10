@@ -34,7 +34,7 @@ public class Naming {
 	}
 
 	public static String getViewCacheDir() {
-		return getWorkspace() + "/cache";
+		return getWorkspace() + "/render-cache-v2";
 	}
 
 	public static String getQuranCacheDir() {

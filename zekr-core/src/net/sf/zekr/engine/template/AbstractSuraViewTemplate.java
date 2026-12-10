@@ -38,7 +38,7 @@ public abstract class AbstractSuraViewTemplate extends BaseViewTemplate {
 			engine.put("TITLE", langEngine.getMeaning("SURA") + ": "
 					+ QuranProperties.getInstance().getSura(suraNum).getName()); // the same as SURA_NAME
 			engine.put("AYA_VIEW", resource.getString("theme.aya"));
-			retStr = engine.getUpdated(td.getPath() + "/" + resource.getString("theme.sura"));
+			retStr = engine.getUpdated(td.getTemplatePath() + "/" + resource.getString("theme.sura"));
 		} catch (Exception e) {
 			Logger.getLogger(this.getClass()).log(e);
 		}

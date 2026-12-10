@@ -45,8 +45,8 @@ public class ThemeTemplate extends BaseViewTemplate {
 			// create destination CSS file if it doesn't exist
 			if (!destFile.exists() || destFile.length() == 0) {
 				logger.debug("Theme CSS doesn't exist, will create it: " + cssFileNames[i]);
-				File srcFile = new File(themeData.getPath() + "/" + resource.getString("theme.cssDir") + "/"
-						+ cssFileNames[i]);
+				String templateName = themeData.getTemplatePath() + "/" + resource.getString("theme.cssDir")
+						+ "/" + cssFileNames[i];
 				if (config.getTranslation().getDefault() != null) {
 					themeData.process(config.getTranslation().getDefault().locale.getLanguage());
 				} else {
@@ -56,7 +56,7 @@ public class ThemeTemplate extends BaseViewTemplate {
 
 				try {
 					OutputStreamWriter osw = new OutputStreamWriter(new FileOutputStream(destFile));
-					retStr = engine.getUpdated(srcFile.getPath());
+					retStr = engine.getUpdated(templateName);
 					osw.write(retStr);
 					IOUtils.closeQuietly(osw);
 				} catch (Exception e) {

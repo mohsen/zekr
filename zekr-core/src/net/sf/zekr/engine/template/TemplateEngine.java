@@ -15,13 +15,10 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 
-import net.sf.zekr.common.runtime.Naming;
-import net.sf.zekr.engine.log.Logger;
 
-import org.apache.commons.collections.ExtendedProperties;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
-import org.apache.velocity.app.Velocity;
+import org.apache.velocity.app.VelocityEngine;
 
 /**
  * An adapter class for velocity template engine.<br>
@@ -31,19 +28,22 @@ import org.apache.velocity.app.Velocity;
  * @author Mohsen Saboorian
  */
 public class TemplateEngine {
-	VelocityContext context;
-	private static TemplateEngine thisInstance;
-	Template template;
+	private static final VelocityEngine VELOCITY = createEngine();
+	private final VelocityContext context = new VelocityContext();
 
-	private TemplateEngine() {
-		try {
-			System.setProperty("zekr.home", Naming.getWorkspace());
-			Velocity.setExtendedProperties(new ExtendedProperties("res/config/lib/velocity.properties"));
-			Velocity.init();
-			context = new VelocityContext();
-		} catch (Exception e) {
-			Logger.getLogger(this.getClass()).log(e);
-		}
+	private static VelocityEngine createEngine() {
+		VelocityEngine engine = new VelocityEngine();
+		engine.setProperty("resource.loaders", "classpath");
+		engine.setProperty("resource.loader.classpath.class",
+				"org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader");
+		engine.setProperty("engine.space_gobbling", "bc");
+		engine.setProperty("directive.if.empty_check", false);
+		engine.setProperty("parser.allow_hyphen_in_identifiers", true);
+		engine.setProperty("velocimacro.enable_bc_mode", true);
+		engine.setProperty("introspector.uberspect.class",
+				"org.apache.velocity.util.introspection.SecureUberspector");
+		engine.init();
+		return engine;
 	}
 
 	/**
@@ -51,15 +51,6 @@ public class TemplateEngine {
 	 */
 	public static TemplateEngine getInstance() {
 		return new TemplateEngine();
-	}
-
-	/**
-	 * @param name The file name of the desired template
-	 * @return The associated <code>Template</code> object
-	 * @throws Exception
-	 */
-	public Template getTemplate(String name) throws Exception {
-		return Velocity.getTemplate(name);
 	}
 
 	/**
@@ -100,7 +91,7 @@ public class TemplateEngine {
 	 * @throws Exception
 	 */
 	public String getUpdated(String name) throws Exception {
-		template = Velocity.getTemplate(name);
+		Template template = VELOCITY.getTemplate(name, "UTF-8");
 		Writer writer = new StringWriter();
 		template.merge(context, writer);
 		return writer.toString();

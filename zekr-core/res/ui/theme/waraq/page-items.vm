@@ -50,7 +50,7 @@
 #end
 <div id="searchableSection" class="$AYA_CLASS">
 #foreach ($AYA in $AYA_LIST)
-	#set ($ITEM_INDEX = $velocityCount)
+	#set ($ITEM_INDEX = $foreach.count)
 	#if ($MIXED == "true")
 		#set ($AYA0 = $UTILS.getItem($AYA, 0))
 	#else
@@ -67,7 +67,7 @@
 			$SURA_NAME
 			</div>
 			#if ($SURA_NUM != 9 && $SURA_NUM != 1)
-				<div class="${A_CLASS} bismillah">#if($TRANSLATION)${UTILS.processAya($AYA0.Bismillah)}#else$AYA0.Bismillah#end</div>
+				<div class="${A_CLASS} bismillah">#if($TRANSLATION == "true")${UTILS.processAya($AYA0.Bismillah)}#else${UTILS.quranText($AYA0.Bismillah)}#end</div>
 			#end
 		</div>
 	#end
@@ -78,27 +78,27 @@
 		<span class="aya" id="${SURA_NUM}_${AYA_NUM}">
 	#end
 	#if ($CUSTOM != "true" && $MIXED == "true") #foreach ($A in $AYA)
-		#if ($velocityCount != 1)
+		#if ($foreach.count != 1)
 		<div dir="${TRANS_DIRECTION}" class="trans" lang="${TRANS_LANG}">
 		#set ($_LANG=$TRANS_LANG)
 		#else
 		<div class="quran" lang="ar">#putHizbSignIfPossible()
 		#set ($_LANG="ar")
 		#end
-		#if($velocityCount != 1)${UTILS.processAya($A.Text)}#else$A.Text#end
-		#if(($velocityCount == 1 && $quran_showSuraAyaSign == "true") || ($velocityCount == 2 && $trans_showSuraAyaSign == "true"))
+		#if($foreach.count != 1)${UTILS.processAya($A.Text)}#else${UTILS.quranText($A.Text)}#end
+		#if(($foreach.count == 1 && $quran_showSuraAyaSign == "true") || ($foreach.count == 2 && $trans_showSuraAyaSign == "true"))
 		<span class="suraAyaNum">[$I18N.localize("${SURA_NUM}:${AYA_NUM}","${_LANG}")]</span> #end
 		</div>
 	#end #elseif ($CUSTOM == "true" && $MIXED == "true")
 		<div class="quran" lang="ar">#putHizbSignIfPossible()
-		$AYA0.Text
+		${UTILS.quranText($AYA0.Text)}
 		#if($quran_showSuraAyaSign == "true")
 		<span class="suraAyaNum">[$I18N.localize("${SURA_NUM}:${AYA_NUM}","ar")]</span>
 		#end
 		#parse("$THEME_DIR/multi-trans.vm")
 		</div>
 	#else
-		#putHizbSignIfPossible() #if($TRANSLATION != 1)${UTILS.processAya($AYA.Text)}#else$A.Text#end
+		#putHizbSignIfPossible() #if($TRANSLATION == "true")${UTILS.processAya($AYA.Text)}#else${UTILS.quranText($AYA.Text)}#end
 	#end
 	#if ($MIXED == "true")
 	<table cellpadding="0" cellspacing="0"><tr><td valign="middle">

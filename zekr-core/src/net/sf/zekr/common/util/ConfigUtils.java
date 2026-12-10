@@ -9,9 +9,13 @@
 package net.sf.zekr.common.util;
 
 import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.io.Writer;
 import java.util.Collection;
 import java.util.Iterator;
@@ -56,6 +60,26 @@ public class ConfigUtils {
 	public static PropertiesConfiguration loadConfig(InputStream configStream, String encoding)
 			throws ConfigurationException, IOException {
 		return loadConfig(configStream, null, encoding);
+	}
+
+	public static PropertiesConfiguration loadPackConfig(InputStream stream) throws ConfigurationException, IOException {
+		final int maxDescriptorBytes = 1024 * 1024;
+		byte[] bytes;
+		try (stream) {
+			bytes = stream.readNBytes(maxDescriptorBytes + 1);
+		}
+		if (bytes.length > maxDescriptorBytes) {
+			throw new IOException("Pack descriptor exceeds the size limit");
+		}
+		PropertiesConfiguration config = new PropertiesConfiguration() {
+			{
+				setIncludesAllowed(false);
+			}
+		};
+		try (Reader reader = new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
+			config.load(reader);
+		}
+		return config;
 	}
 
 	public static PropertiesConfiguration loadConfig(File configFile, String basePath, String encoding)

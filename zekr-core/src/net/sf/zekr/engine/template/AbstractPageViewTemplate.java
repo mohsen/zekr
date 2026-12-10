@@ -49,7 +49,7 @@ public class AbstractPageViewTemplate extends BaseViewTemplate {
 			engine.put("AYA_COUNT", new Integer(quranPage.getTo().getAbsoluteAya() - quranPage.getFrom().getAbsoluteAya()
 					+ 1));
 			engine.put("AYA_VIEW", resource.getString("theme.pageItem"));
-			retStr = engine.getUpdated(td.getPath() + "/" + resource.getString("theme.page"));
+			retStr = engine.getUpdated(td.getTemplatePath() + "/" + resource.getString("theme.page"));
 		} catch (Exception e) {
 			Logger.getLogger(this.getClass()).log(e);
 		}

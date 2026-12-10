@@ -38,7 +38,14 @@ function bindNavigationInputs() {
 }
 
 function getObjectHeight(obj) { return obj.offsetHeight; }
-function getBrowserHeight() { return document.documentElement.clientHeight || document.body.clientHeight; }
+// Views are rendered without a doctype (quirks mode), where documentElement.clientHeight is the whole
+// document's height rather than the viewport's, so prefer innerHeight.
+function getBrowserHeight() { return window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight; }
+// Space taken by the fixed header bar, so a focused item is not scrolled underneath it.
+function getHeaderOffset() {
+    var header = document.getElementById('headerBar');
+    return header ? Math.max(45, Math.ceil(header.getBoundingClientRect().bottom) + 6) : 45;
+}
 
 function highlightAya(id) {
     var sign = document.getElementById('sign_' + id);
@@ -65,7 +72,8 @@ function focusOnAya(suraNum, ayaNum) {
     if (oldAyaId !== null) unHighlightAya(oldAyaId);
     highlightAya(ayaId);
     var oh = getObjectHeight(aya), bh = getBrowserHeight();
-    scrollToElement(aya, ayaNum != 1 ? (bh > oh + bh / 5 ? bh / 5 : 45) : 200);
+    var top = getHeaderOffset();
+    scrollToElement(aya, ayaNum != 1 ? (bh > oh + bh / 5 ? Math.max(bh / 5, top) : top) : 200);
     oldAyaId = ayaId;
     var args = arguments;
     ayaFocusHooks.forEach(function(hook) { hook.call(hook, args); });
